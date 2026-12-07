@@ -1,6 +1,6 @@
 <script setup>
 import AppLayout from '../../../Layouts/AppLayout.vue';
-import BackButton from '../../../Components/BackButton.vue';
+// import BackButton from '../../../Components/BackButton.vue';
 import { useForm, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
@@ -41,7 +41,7 @@ function supprimer(id) {
 
 <template>
     <AppLayout>
-        <BackButton fallback="/dashboard" />
+        <!-- <BackButton fallback="/dashboard" /> -->
 
         <div v-if="page.props.flash?.success" class="bg-green-100 text-green-700 p-3 rounded mb-4">
             {{ page.props.flash.success }}

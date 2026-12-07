@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Reclamation extends Model
 {
     use HasFactory;
+
+    /** Statuts après lesquels une réclamation est considérée comme traitée. */
+    public const STATUTS_FINAUX = ['Résolue', 'Rejetée', 'Clôturée'];
 
     protected $table = 'reclamations';
     protected $primaryKey = 'cod_reclam';
@@ -68,8 +72,30 @@ class Reclamation extends Model
         return $this->hasMany(NotificationReclamation::class, 'cod_reclam', 'cod_reclam');
     }
 
+    public function demandesModification()
+    {
+        return $this->hasMany(DemandeModification::class, 'cod_reclam', 'cod_reclam');
+    }
+
     public function estHorsDelai(): bool
     {
         return $this->date_traitement === null && now()->greaterThan($this->date_echeance);
+    }
+
+    public function estTraitee(): bool
+    {
+        return in_array($this->statut?->lib_stat, self::STATUTS_FINAUX, true);
+    }
+
+    /** Réclamations dont le statut n'est pas final. */
+    public function scopeATraiter(Builder $query): Builder
+    {
+        return $query->whereHas('statut', fn ($q) => $q->whereNotIn('lib_stat', self::STATUTS_FINAUX));
+    }
+
+    /** Réclamations dont le statut est final (résolue, rejetée, clôturée). */
+    public function scopeTraitees(Builder $query): Builder
+    {
+        return $query->whereHas('statut', fn ($q) => $q->whereIn('lib_stat', self::STATUTS_FINAUX));
     }
 }

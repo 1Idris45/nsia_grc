@@ -1,5 +1,5 @@
 <script setup>
-import BackButton from '../../../Components/BackButton.vue';
+// import BackButton from '../../../Components/BackButton.vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
 import { Link, usePage } from '@inertiajs/vue3';
 
@@ -12,7 +12,7 @@ const page = usePage();
 
 <template>
     <AppLayout>
-        <BackButton fallback="/dashboard" />
+        <!-- <BackButton fallback="/dashboard" /> -->
         <div v-if="page.props.flash?.success" class="bg-green-100 text-green-700 p-3 rounded mb-4">
             {{ page.props.flash.success }}
         </div>

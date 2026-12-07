@@ -1,6 +1,6 @@
 <script setup>
 import AppLayout from '../../../Layouts/AppLayout.vue';
-import BackButton from '../../../Components/BackButton.vue';
+// import BackButton from '../../../Components/BackButton.vue';
 import { Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
@@ -20,7 +20,7 @@ function appliquerFiltres() {
 
 <template>
     <AppLayout>
-        <BackButton fallback="/dashboard" />
+        <!-- <BackButton fallback="/dashboard" /> -->
 
         <h1 class="text-2xl font-bold mb-6">Clients</h1>
 

@@ -1,10 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\Auth\AuthController;
+use App\Http\Controllers\Api\DemandeModificationController;
+use App\Http\Controllers\Api\ProfilController;
 use App\Http\Controllers\Api\ReclamationController;
 use App\Http\Controllers\Api\StatistiqueController;
-use App\Http\Controllers\Api\AdminController;
-use App\Http\Controllers\Api\ProfilController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -36,7 +37,9 @@ Route::middleware('auth')->group(function () {
     // Agent
     Route::middleware('role:agent')->group(function () {
         Route::get('/agent/reclamations', [ReclamationController::class, 'pourAgent']);
+        Route::get('/agent/reclamations/traitees', [ReclamationController::class, 'pourAgentTraitees']);
         Route::patch('/agent/reclamations/{reclamation}/statut', [ReclamationController::class, 'changerStatut']);
+        Route::post('/agent/reclamations/{reclamation}/demande-modification', [DemandeModificationController::class, 'store']);
     });
 
     // Admin
@@ -59,5 +62,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/types', [AdminController::class, 'storeType']);
         Route::put('/types/{type}', [AdminController::class, 'updateType']);
         Route::delete('/types/{type}', [AdminController::class, 'destroyType']);
+
+        Route::get('/demandes', [DemandeModificationController::class, 'index']);
+        Route::post('/demandes/{demande}/decision', [DemandeModificationController::class, 'decider']);
     });
 });

@@ -4,14 +4,19 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreReclamationRequest;
+use App\Models\Agent;
 use App\Models\Historique;
+use App\Models\NotificationReclamation;
 use App\Models\PieceJointe;
 use App\Models\Reclamation;
 use App\Models\Service;
 use App\Models\StatutReclamation;
 use App\Models\TypeReclamation;
 use App\Services\AffectationService;
+use App\Services\NotificationService;
 use App\Services\SlaService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -94,7 +99,7 @@ class ReclamationController extends Controller
             'cod_reclam' => $reclamation->cod_reclam,
             'id_util' => $request->user()->id,
             'act_ehistor' => 'Création',
-            'dat_act_histor' => "Réclamation soumise par le client.",
+            'dat_act_histor' => 'Réclamation soumise par le client.',
             'heure_act_histor' => now(),
         ]);
 
@@ -130,20 +135,20 @@ class ReclamationController extends Controller
         ]);
     }
 
-        public function exporterPdf(Request $request, Reclamation $reclamation)
+    public function exporterPdf(Request $request, Reclamation $reclamation)
     {
         $this->autoriserAcces($request, $reclamation);
 
         $reclamation->load(['statut', 'typeReclamation', 'service', 'client.utilisateur']);
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.reclamation', compact('reclamation'));
+        $pdf = Pdf::loadView('pdf.reclamation', compact('reclamation'));
 
         return $pdf->download("reclamation-{$reclamation->cod_reclam}.pdf");
     }
 
     public function mesNotifications(Request $request)
     {
-        $notifications = \App\Models\NotificationReclamation::whereHas('reclamation', function ($q) use ($request) {
+        $notifications = NotificationReclamation::whereHas('reclamation', function ($q) use ($request) {
                 $q->where('id_clit', $request->user()->client->id);
             })
             ->with('reclamation:cod_reclam,obj_reclam')
@@ -155,15 +160,31 @@ class ReclamationController extends Controller
         ]);
     }
 
+    /** Espace agent : réclamations à traiter (statut non final). */
     public function pourAgent(Request $request)
     {
-        $user = $request->user();
-        $agent = $user->agent;
+        return $this->listePourAgent($request, 'a_traiter');
+    }
 
-        $query = Reclamation::with(['statut', 'typeReclamation', 'service', 'client.utilisateur']);
+    /** Espace agent : réclamations traitées (résolue, rejetée, clôturée). */
+    public function pourAgentTraitees(Request $request)
+    {
+        return $this->listePourAgent($request, 'traitees');
+    }
 
-        if ($agent->type_agent === 'specifique') {
-            $query->where('reclamations.id_serv', $agent->id_serv);
+    private function listePourAgent(Request $request, string $mode)
+    {
+        $agent = $request->user()->agent;
+
+        $query = $this->perimetreAgent($agent)->with([
+            'statut', 'typeReclamation', 'service', 'client.utilisateur',
+            'demandesModification' => fn ($q) => $q->latest('id_dem'),
+        ]);
+
+        if ($mode === 'traitees') {
+            $query->traitees()->orderByDesc('date_traitement')->orderByDesc('dat_reclam');
+        } else {
+            $query->aTraiter()->orderBy('date_echeance')->orderBy('dat_reclam');
         }
 
         if ($request->filled('recherche')) {
@@ -175,18 +196,35 @@ class ReclamationController extends Controller
         }
 
         if ($agent->type_agent === 'general' && $request->filled('service')) {
-            $query->where('id_serv', $request->service);
+            $query->where('reclamations.id_serv', $request->service);
         }
 
         return Inertia::render('Agent/Index', [
-            'reclamations' => $query->latest('dat_reclam')->get(),
+            'reclamations' => $query->get(),
             'statuts' => StatutReclamation::select('id', 'lib_stat')->get(),
             'services' => $agent->type_agent === 'general' ? Service::select('id', 'lib_serv')->get() : [],
             'filtres' => $request->only(['recherche', 'statut', 'service']),
+            'mode' => $mode,
+            'totaux' => [
+                'a_traiter' => $this->perimetreAgent($agent)->aTraiter()->count(),
+                'traitees' => $this->perimetreAgent($agent)->traitees()->count(),
+            ],
         ]);
     }
 
-    public function changerStatut(Request $request, Reclamation $reclamation, \App\Services\NotificationService $notificationService)
+    /** Réclamations visibles par l'agent : tous les services (Général) ou le sien (Spécifique). */
+    private function perimetreAgent(Agent $agent): Builder
+    {
+        $query = Reclamation::query();
+
+        if ($agent->type_agent === 'specifique') {
+            $query->where('reclamations.id_serv', $agent->id_serv);
+        }
+
+        return $query;
+    }
+
+    public function changerStatut(Request $request, Reclamation $reclamation, NotificationService $notificationService)
     {
         $user = $request->user();
 
@@ -196,7 +234,14 @@ class ReclamationController extends Controller
 
         $agent = $user->agent;
         if ($agent->type_agent === 'specifique' && $reclamation->id_serv !== $agent->id_serv) {
-            abort(403, "Cette réclamation ne concerne pas votre service.");
+            abort(403, 'Cette réclamation ne concerne pas votre service.');
+        }
+
+        $reclamation->loadMissing('statut');
+
+        // Une réclamation traitée est verrouillée : seule l'administration peut autoriser sa modification
+        if ($reclamation->estTraitee()) {
+            return back()->with('error', "Cette réclamation est déjà traitée ({$reclamation->statut->lib_stat}). Une demande d'autorisation auprès de l'administrateur est nécessaire pour la modifier.");
         }
 
         $validated = $request->validate([
@@ -212,7 +257,7 @@ class ReclamationController extends Controller
 
         $nouveauStatut = StatutReclamation::find($validated['id_stat'])->lib_stat;
 
-        if (in_array($nouveauStatut, ['Résolue', 'Rejetée', 'Clôturée'])) {
+        if (in_array($nouveauStatut, Reclamation::STATUTS_FINAUX, true)) {
             $reclamation->update(['date_traitement' => now()]);
         }
 
@@ -240,7 +285,7 @@ class ReclamationController extends Controller
         if ($user->role === 'agent') {
             $agent = $user->agent;
             if ($agent->type_agent === 'specifique' && $reclamation->id_serv !== $agent->id_serv) {
-                abort(403, "Cette réclamation ne concerne pas votre service.");
+                abort(403, 'Cette réclamation ne concerne pas votre service.');
             }
         }
     }

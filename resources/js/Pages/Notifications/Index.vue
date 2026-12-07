@@ -1,6 +1,6 @@
 <script setup>
 import AppLayout from '../../Layouts/AppLayout.vue';
-import BackButton from '../../Components/BackButton.vue';
+// import BackButton from '../../Components/BackButton.vue';
 import { Link } from '@inertiajs/vue3';
 
 defineProps({
@@ -24,7 +24,7 @@ const libelleCanal = {
 
 <template>
     <AppLayout>
-        <BackButton fallback="/dashboard" />
+    <!-- <BackButton fallback="/dashboard" /> -->
 
         <h1 class="text-2xl font-bold mb-6">Mes notifications</h1>
 

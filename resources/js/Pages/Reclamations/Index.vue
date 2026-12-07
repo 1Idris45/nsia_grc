@@ -1,6 +1,6 @@
 <script setup>
 import AppLayout from '../../Layouts/AppLayout.vue';
-import BackButton from '../../Components/BackButton.vue';
+// import BackButton from '../../Components/BackButton.vue';
 import { Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
@@ -44,7 +44,7 @@ function estHorsDelai(reclamation) {
 
 <template>
     <AppLayout>
-        <BackButton fallback="/dashboard" />
+        <!-- <BackButton fallback="/dashboard" /> -->
 
         <div class="flex justify-between items-center mb-6">
             <h1 class="text-2xl font-bold">Mes réclamations</h1>

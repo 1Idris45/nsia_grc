@@ -1,6 +1,6 @@
 <script setup>
 import AppLayout from '../../Layouts/AppLayout.vue';
-import BackButton from '../../Components/BackButton.vue';
+// import BackButton from '../../Components/BackButton.vue';
 
 const props = defineProps({
     reclamation: Object,
@@ -16,7 +16,7 @@ function formatDate(dateStr) {
 
 <template>
     <AppLayout>
-        <BackButton fallback="/mes-reclamations" />
+        <!-- <BackButton fallback="/mes-reclamations" /> -->
 
         <div class="flex justify-between items-start mb-2">
             <div>

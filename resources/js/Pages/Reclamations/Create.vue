@@ -1,5 +1,5 @@
 <script setup>
-import BackButton from '../../Components/BackButton.vue';
+// import BackButton from '../../Components/BackButton.vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import { useForm } from '@inertiajs/vue3';
 
@@ -27,7 +27,7 @@ function submit() {
 
 <template>
     <AppLayout>
-        <BackButton fallback="/dashboard" />
+        <!-- <BackButton fallback="/dashboard" /> -->
         <h1 class="text-2xl font-bold mb-6">Nouvelle réclamation</h1>
 
         <form @submit.prevent="submit" class="bg-white p-6 rounded shadow max-w-lg space-y-4">

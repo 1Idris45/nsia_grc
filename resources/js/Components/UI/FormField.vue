@@ -1,0 +1,12 @@
+<script setup>
+defineProps({ label: String, error: String, hint: String, htmlFor: String });
+</script>
+
+<template>
+    <div>
+        <label v-if="label" :for="htmlFor" class="mb-1.5 block text-sm font-medium text-slate-700">{{ label }}</label>
+        <slot />
+        <p v-if="hint && !error" class="mt-1 text-xs text-slate-500">{{ hint }}</p>
+        <p v-if="error" class="mt-1 text-sm text-red-600">{{ error }}</p>
+    </div>
+</template>
